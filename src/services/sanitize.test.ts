@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildEmailCsp,
   buildQuotedReplyHtml,
+  buildSideBySideTranslationSrcDoc,
   detectRemoteImages,
   escapeHtml,
   isSafeRasterDataUrl,
@@ -215,6 +216,29 @@ describe('escapeHtml & sanitizeHtmlForComposer (P0-1 regression)', () => {
     expect(forwardQuote).toContain('&lt;svg onload=alert(&#39;subj&#39;)&gt;季度计划');
     expect(forwardQuote).not.toContain('https://tracker.example/pixel.gif');
     expect(forwardQuote).toContain(`src="${SAMPLE_PNG_DATA_URL}"`);
+  });
+});
+
+describe('buildSideBySideTranslationSrcDoc', () => {
+  it('contains fixed-width email tables inside col-original and escapes translated HTML', () => {
+    const html = `<table width="600" style="width:600px;min-width:600px"><tr><td>Dear Developer</td></tr></table>`;
+    const sanitized = sanitizeEmailHtml(html, [], false);
+    const doc = buildSideBySideTranslationSrcDoc({
+      sanitized,
+      translatedSubject: `<script>alert(1)</script>项目关闭`,
+      translatedText: `亲爱的开发者 <b>你好</b>`,
+      theme: 'light',
+    });
+
+    expect(doc).toContain('class="orig-content"');
+    expect(doc).toContain('overflow-x: auto');
+    expect(doc).toContain('max-width: 100% !important');
+    expect(doc).toContain('width: auto !important');
+    expect(doc).not.toContain('<script>alert(1)</script>');
+    expect(doc).toContain('&lt;script&gt;alert(1)&lt;/script&gt;项目关闭');
+    expect(doc).toContain('亲爱的开发者 &lt;b&gt;你好&lt;/b&gt;');
+    // Reflow guard style must appear after the original body to override email styles
+    expect(doc.lastIndexOf('<style>')).toBeGreaterThan(doc.indexOf('Dear Developer'));
   });
 });
 

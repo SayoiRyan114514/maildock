@@ -474,6 +474,8 @@ export function buildSideBySideTranslationSrcDoc(
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      overflow-x: hidden;
       background: ${isDark ? '#181a20' : '#ffffff'};
       color: ${isDark ? '#e6e8ee' : '#1f2329'};
       font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -485,17 +487,25 @@ export function buildSideBySideTranslationSrcDoc(
     .split-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      width: 100%;
       min-height: 100vh;
       align-items: start;
     }
     .col-original {
       min-width: 0;
+      max-width: 100%;
+      overflow-x: auto;
+      position: relative;
+      isolation: isolate;
       padding: 16px 18px 28px;
       background: ${isDark ? '#181a20' : '#ffffff'};
     }
     .col-translation {
       min-width: 0;
+      max-width: 100%;
       min-height: 100%;
+      overflow-x: auto;
+      position: relative;
       padding: 16px 18px 28px;
       border-left: 1px solid ${isDark ? '#2b303c' : '#e5e7eb'};
       background: ${isDark ? '#1d2029' : '#f8fafc'};
@@ -556,6 +566,36 @@ export function buildSideBySideTranslationSrcDoc(
     hr { border: 0; border-top: 1px solid ${isDark ? '#2b303c' : '#e5e7eb'}; margin: 16px 0; }
   `;
 
+  // Placed after sanitizedBodyHtml so email-embedded <style> blocks cannot defeat responsive column containment
+  const reflowGuardCss = `
+    .split-grid > .col-original > .orig-content {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      overflow-x: auto !important;
+    }
+    .split-grid > .col-original > .orig-content * {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .split-grid > .col-original > .orig-content table {
+      width: auto !important;
+      max-width: 100% !important;
+      border-collapse: collapse;
+    }
+    .split-grid > .col-original > .orig-content td,
+    .split-grid > .col-original > .orig-content th {
+      width: auto !important;
+      max-width: 100% !important;
+      word-break: break-word !important;
+      overflow-wrap: anywhere !important;
+    }
+    .split-grid > .col-original > .orig-content img {
+      max-width: 100% !important;
+      height: auto !important;
+    }
+  `;
+
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -568,7 +608,7 @@ export function buildSideBySideTranslationSrcDoc(
   <div class="split-grid">
     <div class="col-original">
       <div class="col-badge">原文</div>
-      ${sanitized.sanitizedBodyHtml}
+      <div class="orig-content">${sanitized.sanitizedBodyHtml}</div>
     </div>
     <div class="col-translation">
       <div class="col-badge col-badge-tr">译文</div>
@@ -576,6 +616,7 @@ export function buildSideBySideTranslationSrcDoc(
       <div class="tr-body">${safeBodyHtml}</div>
     </div>
   </div>
+  <style>${reflowGuardCss}</style>
 </body>
 </html>`;
 }
