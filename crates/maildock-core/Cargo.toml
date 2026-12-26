@@ -1,0 +1,45 @@
+[package]
+name = "maildock-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace = true
+futures-util.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+base64.workspace = true
+sha2.workspace = true
+hex.workspace = true
+rand.workspace = true
+zeroize.workspace = true
+url.workspace = true
+
+rustls.workspace = true
+tokio-rustls.workspace = true
+webpki-roots.workspace = true
+rustls-pki-types.workspace = true
+
+reqwest.workspace = true
+tokio-socks.workspace = true
+russh.workspace = true
+
+async-imap.workspace = true
+lettre.workspace = true
+mail-parser.workspace = true
+encoding_rs.workspace = true
+mail-builder.workspace = true
+mime_guess.workspace = true
+
+rusqlite.workspace = true
+keyring.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+tracing-subscriber.workspace = true

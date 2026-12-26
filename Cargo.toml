@@ -1,0 +1,55 @@
+[workspace]
+resolver = "2"
+members = ["crates/maildock-core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+# Async runtime & utilities
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "fs", "signal"] }
+futures-util = "0.3"
+async-trait = "0.1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+sha2 = "0.10"
+hex = "0.4"
+rand = "0.8"
+zeroize = { version = "1", features = ["derive"] }
+url = "2"
+
+# Pure-Rust TLS (ring backend — NO OpenSSL, NO native-tls, NO aws-lc-sys)
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+webpki-roots = "0.26"
+rustls-pki-types = "1"
+
+# HTTP client for OAuth2 (pure rustls + ring + socks5/http proxy)
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider", "socks", "json", "charset"] }
+
+# Proxy & SSH tunneling (pure Rust, ring backend)
+tokio-socks = "0.5"
+russh = { version = "0.54", default-features = false, features = ["ring", "rsa"] }
+
+# Email protocols & MIME parsing
+async-imap = { version = "0.10", default-features = false, features = ["runtime-tokio"] }
+lettre = { version = "0.11", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "ring", "builder", "smtp-transport", "hostname"] }
+mail-parser = { version = "0.11", features = ["full_encoding"] }
+encoding_rs = "0.8"
+mail-builder = "0.3"
+mime_guess = "2"
+
+# Storage & OS Keyring
+rusqlite = { version = "0.32", features = ["bundled", "chrono", "uuid"] }
+keyring = { version = "3", features = ["windows-native"] }
+
+# Internal crate
+maildock-core = { path = "crates/maildock-core" }

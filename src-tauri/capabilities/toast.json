@@ -1,0 +1,9 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "toast",
+  "description": "Minimal least-privilege capability for MailDock custom bottom-right notification popup window",
+  "windows": ["toast"],
+  "permissions": [
+    "core:default"
+  ]
+}
