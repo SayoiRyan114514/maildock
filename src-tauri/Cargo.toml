@@ -2,7 +2,7 @@
 name = "maildock"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
+license-file.workspace = true
 description = "MailDock — lightweight Windows desktop email client with smart overseas VPS failover"
 
 [lib]

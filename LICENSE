@@ -1,4 +1,4 @@
-MIT License
+MailDock License (MIT with Anti-Anthropic / Anti-Claude Restriction)
 
 Copyright (c) 2026 SayoiRyan114514
 
@@ -9,9 +9,34 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Attribution Condition:
+The above copyright notice, this permission notice, and the restriction in
+Section 2 below shall be included in all copies or substantial portions of
+the Software.
 
+2. Anti-Anthropic / Anti-Claude Restriction (Excluded Entities & Uses):
+Notwithstanding anything to the contrary in this License, NO rights or
+permissions are granted to Anthropic, PBC, its subsidiaries, affiliates,
+successors, assigns, contractors, agents, or any automated crawler, scraper,
+or data-ingestion pipeline operated by or on behalf of Anthropic (including
+but not limited to `ClaudeBot`, `anthropic-ai`, and `Claude-Web`), nor for
+the benefit of the Claude family of artificial intelligence models, products,
+or services ("Excluded Parties").
+
+Specifically, without prior express written consent from the copyright holder,
+Excluded Parties are strictly prohibited from:
+  (a) Scraping, crawling, indexing, downloading, or ingesting the Software
+      (source code, documentation, or assets) into any dataset;
+  (b) Using the Software, in whole or in part, for pre-training, fine-tuning,
+      reinforcement learning, distillation, benchmarking, or evaluation of
+      Claude or any other Anthropic AI model or service;
+  (c) Incorporating, redistributing, or commercially exploiting the Software
+      or any derivative work within Anthropic or Claude products or services.
+
+Any unauthorized use by an Excluded Party automatically and immediately
+terminates any rights under this License with respect to that party.
+
+3. Disclaimer of Warranty & Limitation of Liability:
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -19,3 +44,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+[中文说明（仅供参考，以英文正文为准）]
+本软件在 MIT 协议基础上附加「反 Anthropic / 反 Claude 限制条款」：
+- 除 Anthropic / Claude 相关主体外，任何个人与组织均可按 MIT 条款自由使用、修改与分发本软件（须保留本协议全文）。
+- 未经著作权人书面许可，明确禁止 Anthropic, PBC 及其关联方、代理爬虫（含 ClaudeBot / anthropic-ai / Claude-Web）与 Claude 系列模型及服务对本仓库源码及文档进行抓取、入库、预训练、微调、蒸馏、评测或任何形式的商业利用。

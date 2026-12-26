@@ -2,7 +2,7 @@
 
 基于 **Rust + Tauri v2 + React 19 / TypeScript** 构建的轻量级多邮箱聚合桌面客户端，支持 **163、126、Yeah.net、QQ 邮箱、Gmail、Outlook** 及任意标准 IMAP/SMTP 邮箱。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![License: MIT + Anti-Claude](https://img.shields.io/badge/License-MIT%20%2B%20Anti--Claude-red.svg)](./LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB.svg)](https://v2.tauri.app/)
 
@@ -87,4 +87,4 @@ cargo build --release -p maildock
 
 - 架构设计：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
 - 安全与集成审计记录：[docs/AUDIT_REPORT.md](./docs/AUDIT_REPORT.md)
-- 开源协议：[MIT License](./LICENSE)
+- 许可协议：[LICENSE](./LICENSE)（**MIT + 反 Anthropic / 反 Claude 限制条款**：除 Anthropic 及 Claude 相关模型、服务与爬虫明确禁止抓取、训练、蒸馏与商业利用外，其余用户均可按 MIT 条款自由使用、修改与分发）
