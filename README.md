@@ -3,6 +3,7 @@
 基于 **Rust + Tauri v2 + React 19 / TypeScript** 构建的轻量级多邮箱聚合桌面客户端，支持 **163、126、Yeah.net、QQ 邮箱、Gmail、Outlook** 及任意标准 IMAP/SMTP 邮箱。
 
 [![License: MIT + Anti-Claude](https://img.shields.io/badge/License-MIT%20%2B%20Anti--Claude-red.svg)](./LICENSE)
+[![Build Windows EXE](https://github.com/SayoiRyan114514/maildock/actions/workflows/build-windows.yml/badge.svg)](https://github.com/SayoiRyan114514/maildock/actions/workflows/build-windows.yml)
 [![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
 [![Tauri v2](https://img.shields.io/badge/Tauri-v2-24C8DB.svg)](https://v2.tauri.app/)
 
@@ -56,9 +57,14 @@
 
 ---
 
-## 本地构建与运行（Windows）
+## 下载与构建（Windows）
 
-### 前置依赖
+### 直接下载可执行程序（推荐）
+每次 `main` 分支更新会自动通过 GitHub Actions 编译最新 Windows x64 单文件版，前往 **[Releases 页面](https://github.com/SayoiRyan114514/maildock/releases/latest)** 下载 `MailDock-windows-x64.exe` 双击即可运行。
+
+### 从源码本地构建
+
+#### 前置依赖
 - Rust stable（`x86_64-pc-windows-msvc`）+ Visual Studio Build Tools（C++ 桌面开发）
 - Node.js 20+
 

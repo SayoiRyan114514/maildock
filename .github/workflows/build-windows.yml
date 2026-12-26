@@ -1,0 +1,113 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Test & Build MailDock (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Rust stable (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend tests & build dist
+        run: |
+          npm test
+          npm run build
+
+      - name: Run Rust workspace tests
+        run: cargo test --workspace
+
+      - name: Build standalone Windows Release EXE
+        run: cargo build --release -p maildock
+
+      - name: Prepare release binary & SHA-256 checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-out | Out-Null
+          Copy-Item -Path "target\release\maildock.exe" -Destination "release-out\MailDock-windows-x64.exe"
+          $hash = (Get-FileHash -Algorithm SHA256 "release-out\MailDock-windows-x64.exe").Hash.ToLowerInvariant()
+          "$hash  MailDock-windows-x64.exe" | Out-File -FilePath "release-out\MailDock-windows-x64.exe.sha256" -Encoding ascii -NoNewline
+          Write-Host "Built MailDock-windows-x64.exe (SHA256: $hash)"
+
+      - name: Upload Windows EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MailDock-windows-x64-${{ github.sha }}
+          path: |
+            release-out/MailDock-windows-x64.exe
+            release-out/MailDock-windows-x64.exe.sha256
+          retention-days: 30
+
+      - name: Publish rolling 'latest' GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $shortSha = "${{ github.sha }}".Substring(0, 7)
+          $sha256 = (Get-Content "release-out\MailDock-windows-x64.exe.sha256" -Raw).Trim()
+          $notes = @"
+          ## MailDock 自动构建（Windows x64 便携单文件版）
+
+          - **构建提交**：``$shortSha`` (``main`` 分支自动构建)
+          - **校验和（SHA-256）**：``$sha256``
+          - **使用方式**：直接下载 ``MailDock-windows-x64.exe`` 双击即可运行，无需安装（已内置全部前端界面资源）。
+          "@
+
+          $exists = $false
+          gh release view latest --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          if ($exists) {
+            gh release upload latest `
+              "release-out\MailDock-windows-x64.exe" `
+              "release-out\MailDock-windows-x64.exe.sha256" `
+              --clobber `
+              --repo "${{ github.repository }}"
+            gh release edit latest `
+              --target "${{ github.sha }}" `
+              --title "MailDock Latest (Windows x64 · $shortSha)" `
+              --notes $notes `
+              --repo "${{ github.repository }}"
+          } else {
+            gh release create latest `
+              "release-out\MailDock-windows-x64.exe" `
+              "release-out\MailDock-windows-x64.exe.sha256" `
+              --target "${{ github.sha }}" `
+              --title "MailDock Latest (Windows x64 · $shortSha)" `
+              --notes $notes `
+              --repo "${{ github.repository }}"
+          }
