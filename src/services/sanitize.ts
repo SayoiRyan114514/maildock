@@ -444,3 +444,138 @@ export function sanitizeEmailHtml(
     blockedRemoteResources,
   };
 }
+
+export interface SideBySideTranslationOptions {
+  sanitized: SanitizeEmailResult;
+  translatedSubject?: string | null;
+  translatedText: string;
+  theme?: 'light' | 'dark';
+}
+
+/**
+ * Builds a single sandboxed `srcDoc` document displaying Original HTML (left) and
+ * Translated text (right) side-by-side inside one shared scroll container so both
+ * columns scroll in 100% lockstep while preserving strict CSP & zero-script sandboxing.
+ */
+export function buildSideBySideTranslationSrcDoc(
+  options: SideBySideTranslationOptions,
+): string {
+  const { sanitized, translatedSubject, translatedText, theme } = options;
+  const isDark = theme === 'dark';
+
+  const safeSubjectHtml = translatedSubject
+    ? `<div class="tr-subject"><span class="tr-subject-label">主题：</span>${escapeHtml(translatedSubject)}</div>`
+    : '';
+  const safeBodyHtml = escapeHtml(translatedText);
+
+  const splitCss = `
+    :root { color-scheme: ${isDark ? 'dark' : 'light'}; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: ${isDark ? '#181a20' : '#ffffff'};
+      color: ${isDark ? '#e6e8ee' : '#1f2329'};
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      min-height: 100vh;
+      align-items: start;
+    }
+    .col-original {
+      min-width: 0;
+      padding: 16px 18px 28px;
+      background: ${isDark ? '#181a20' : '#ffffff'};
+    }
+    .col-translation {
+      min-width: 0;
+      min-height: 100%;
+      padding: 16px 18px 28px;
+      border-left: 1px solid ${isDark ? '#2b303c' : '#e5e7eb'};
+      background: ${isDark ? '#1d2029' : '#f8fafc'};
+    }
+    .col-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 2px 8px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      background: ${isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.06)'};
+      color: ${isDark ? '#9aa3b2' : '#475569'};
+    }
+    .col-badge-tr {
+      background: ${isDark ? 'rgba(59, 130, 246, 0.2)' : 'rgba(37, 99, 235, 0.1)'};
+      color: ${isDark ? '#60a5fa' : '#2563eb'};
+    }
+    .tr-subject {
+      font-size: 14.5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed ${isDark ? '#2e3444' : '#cbd5e1'};
+      color: ${isDark ? '#f1f5f9' : '#0f172a'};
+    }
+    .tr-subject-label {
+      color: ${isDark ? '#9aa3b2' : '#64748b'};
+      font-weight: 500;
+    }
+    .tr-body {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+      line-height: 1.72;
+      color: ${isDark ? '#e6e8ee' : '#1e293b'};
+    }
+    a { color: ${isDark ? '#6ea8fe' : '#2563eb'}; text-decoration: underline; text-underline-offset: 2px; }
+    img { max-width: 100%; height: auto; }
+    pre, code {
+      font-family: 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+      font-size: 13px;
+    }
+    pre {
+      background: ${isDark ? '#22252e' : '#f5f7fa'};
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    blockquote {
+      margin: 10px 0;
+      padding: 4px 0 4px 12px;
+      border-left: 3px solid ${isDark ? '#3a4152' : '#d0d7de'};
+      color: ${isDark ? '#9aa3b2' : '#57606a'};
+    }
+    table { max-width: 100%; border-collapse: collapse; }
+    hr { border: 0; border-top: 1px solid ${isDark ? '#2b303c' : '#e5e7eb'}; margin: 16px 0; }
+  `;
+
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="${escapeHtmlAttr(sanitized.csp)}" />
+<style>${splitCss}</style>
+</head>
+<body>
+  <div class="split-grid">
+    <div class="col-original">
+      <div class="col-badge">原文</div>
+      ${sanitized.sanitizedBodyHtml}
+    </div>
+    <div class="col-translation">
+      <div class="col-badge col-badge-tr">译文</div>
+      ${safeSubjectHtml}
+      <div class="tr-body">${safeBodyHtml}</div>
+    </div>
+  </div>
+</body>
+</html>`;
+}

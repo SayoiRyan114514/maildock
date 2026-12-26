@@ -85,6 +85,7 @@ pub fn run() {
             commands::mail::list_folders,
             commands::mail::list_messages,
             commands::mail::get_message_detail,
+            commands::mail::translate_message,
             commands::mail::load_older_messages,
             commands::mail::set_message_flags,
             commands::mail::mark_all_read,

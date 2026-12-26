@@ -241,6 +241,16 @@ export interface InlineImageDto {
   dataUrl: string;
 }
 
+export interface TranslateEmailResult {
+  messageId: string;
+  detectedSourceLang?: string | null;
+  targetLang: string;
+  translatedSubject?: string | null;
+  translatedText: string;
+  truncated: boolean;
+  engine: string;
+}
+
 export interface MessageDetailDto extends MessageSummaryDto {
   messageIdHeader?: string | null;
   inReplyTo?: string | null;

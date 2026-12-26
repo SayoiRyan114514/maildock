@@ -10,6 +10,7 @@ pub mod protocol;
 pub mod providers;
 pub mod secret;
 pub mod sync;
+pub mod translate;
 
 pub use db::DbHandle;
 pub use error::{CoreError, CoreResult};

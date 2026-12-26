@@ -20,6 +20,7 @@ import type {
   ProviderPresetDto,
   SearchQuery,
   SendMailInput,
+  TranslateEmailResult,
   UnreadSummaryDto,
 } from '../types/ipc';
 import { mockApi } from './mockApi';
@@ -145,6 +146,11 @@ export const api = {
   getMessageDetail(messageId: string, forceRefetch = false): Promise<MessageDetailDto> {
     if (!isTauriRuntime()) return mockApi.getMessageDetail(messageId, forceRefetch);
     return invoke<MessageDetailDto>('get_message_detail', { messageId, forceRefetch });
+  },
+
+  translateMessage(messageId: string, targetLang: string): Promise<TranslateEmailResult> {
+    if (!isTauriRuntime()) return mockApi.translateMessage(messageId, targetLang);
+    return invoke<TranslateEmailResult>('translate_message', { messageId, targetLang });
   },
 
   loadOlderMessages(folderId: string, batchSize?: number | null): Promise<number> {

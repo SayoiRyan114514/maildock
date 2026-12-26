@@ -5,6 +5,7 @@ import {
   Download,
   ExternalLink,
   Forward,
+  Languages,
   Loader2,
   Mail,
   MailOpen,
@@ -14,11 +15,16 @@ import {
   ShieldAlert,
   Star,
   Trash2,
+  X,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { detectRemoteImages, sanitizeEmailHtml } from '../services/sanitize';
+import {
+  buildSideBySideTranslationSrcDoc,
+  detectRemoteImages,
+  sanitizeEmailHtml,
+} from '../services/sanitize';
 import { useMailStore } from '../store/useMailStore';
-import type { AttachmentDto } from '../types/ipc';
+import type { AttachmentDto, TranslateEmailResult } from '../types/ipc';
 import {
   formatAddress,
   formatBytes,
@@ -26,6 +32,14 @@ import {
   getAccountAccent,
   getInitials,
 } from '../utils/format';
+
+const TRANSLATE_TARGETS: { code: string; label: string }[] = [
+  { code: 'zh-CN', label: '简体中文' },
+  { code: 'en', label: 'English' },
+  { code: 'ja', label: '日本語' },
+  { code: 'ko', label: '한국어' },
+  { code: 'zh-TW', label: '繁體中文' },
+];
 
 export function MessageReader() {
   const activeMessage = useMailStore((s) => s.activeMessage);
@@ -45,9 +59,16 @@ export function MessageReader() {
   const [plainTextFallback, setPlainTextFallback] = useState(false);
   const [downloadingIds, setDownloadingIds] = useState<Record<string, boolean>>({});
   const [downloadedPaths, setDownloadedPaths] = useState<Record<string, string>>({});
+  const [targetLang, setTargetLang] = useState('zh-CN');
+  const [translating, setTranslating] = useState(false);
+  const [translationCache, setTranslationCache] = useState<Record<string, TranslateEmailResult>>({});
+  const [showTranslation, setShowTranslation] = useState(false);
+  const [translationOnly, setTranslationOnly] = useState(false);
 
   useEffect(() => {
     setPlainTextFallback(false);
+    setShowTranslation(false);
+    setTranslationOnly(false);
   }, [activeMessage?.id]);
 
   const allowRemoteImages = useMemo(() => {
@@ -105,6 +126,37 @@ export function MessageReader() {
   const acc = accounts.find((a) => a.id === activeMessage.accountId);
   const avatarColor = acc ? getAccountAccent(acc.provider, acc.sortOrder) : '#2563eb';
   const fileAttachments = activeMessage.attachments.filter((a) => a.disposition === 'attachment');
+  const translationKey = `${activeMessage.id}:${targetLang}`;
+  const currentTranslation = showTranslation ? translationCache[translationKey] ?? null : null;
+
+  const sideBySideSrcDoc =
+    currentTranslation && !translationOnly && sanitized && !plainTextFallback
+      ? buildSideBySideTranslationSrcDoc({
+          sanitized,
+          translatedSubject: currentTranslation.translatedSubject,
+          translatedText: currentTranslation.translatedText,
+          theme: resolvedTheme,
+        })
+      : null;
+
+  const handleTranslate = async (langOverride?: string) => {
+    const lang = langOverride ?? targetLang;
+    const key = `${activeMessage.id}:${lang}`;
+    if (translationCache[key]) {
+      setShowTranslation(true);
+      return;
+    }
+    setTranslating(true);
+    try {
+      const result = await api.translateMessage(activeMessage.id, lang);
+      setTranslationCache((prev) => ({ ...prev, [key]: result }));
+      setShowTranslation(true);
+    } catch (err) {
+      pushToast('error', `翻译失败：${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const handleAttachmentClick = async (att: AttachmentDto) => {
     const existingPath = downloadedPaths[att.id] ?? att.localPath;
@@ -161,6 +213,44 @@ export function MessageReader() {
         </div>
 
         <div className="reader-toolbar-group">
+          <div className="translate-control">
+            <select
+              className="translate-select"
+              aria-label="翻译目标语言"
+              value={targetLang}
+              disabled={translating}
+              onChange={(e) => {
+                const nextLang = e.target.value;
+                setTargetLang(nextLang);
+                if (showTranslation) {
+                  void handleTranslate(nextLang);
+                }
+              }}
+            >
+              {TRANSLATE_TARGETS.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className={`btn btn-sm ${showTranslation ? 'btn-secondary' : 'btn-ghost'}`}
+              disabled={translating}
+              title="将当前邮件主题与正文翻译为所选语言（自动走智能代理/VPS 通道）"
+              onClick={() => {
+                if (showTranslation && currentTranslation) {
+                  setShowTranslation(false);
+                  setTranslationOnly(false);
+                } else {
+                  void handleTranslate();
+                }
+              }}
+            >
+              {translating ? <Loader2 size={14} className="spin" /> : <Languages size={14} />}
+              <span>{translating ? '翻译中…' : showTranslation ? '收起译文' : '翻译'}</span>
+            </button>
+          </div>
           {activeMessage.bodyHtml && (
             <button
               type="button"
@@ -287,22 +377,104 @@ export function MessageReader() {
         </div>
       )}
 
-      <div className="reader-body-wrap">
-        {sanitized && !plainTextFallback ? (
+      {currentTranslation && (
+        <div className="translation-bar" role="region" aria-label="邮件译文控制栏">
+          <div className="translation-header-left">
+            <Languages size={14} style={{ color: 'var(--accent)' }} />
+            <span style={{ fontWeight: 600 }}>邮件译文</span>
+            <span className="translation-meta-pill">
+              {(currentTranslation.detectedSourceLang || 'auto').toUpperCase()} →{' '}
+              {TRANSLATE_TARGETS.find((t) => t.code === currentTranslation.targetLang)?.label ??
+                currentTranslation.targetLang}
+            </span>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              {currentTranslation.engine}
+              {!translationOnly ? ' · 左右同步滚动' : ''}
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ height: 24, padding: '0 8px', fontSize: 11.5 }}
+              onClick={() => setTranslationOnly((v) => !v)}
+            >
+              {translationOnly ? '左右对照' : '仅看译文'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon"
+              style={{ width: 24, height: 24 }}
+              aria-label="关闭译文"
+              onClick={() => {
+                setShowTranslation(false);
+                setTranslationOnly(false);
+              }}
+            >
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {currentTranslation && translationOnly ? (
+        <div className="translation-only-wrap" role="region" aria-label="邮件译文">
+          {currentTranslation.translatedSubject && (
+            <div className="translation-subject">
+              <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>主题：</span>
+              {currentTranslation.translatedSubject}
+            </div>
+          )}
+          <div className="translation-body">{currentTranslation.translatedText}</div>
+        </div>
+      ) : sideBySideSrcDoc ? (
+        <div className="reader-body-wrap">
           <iframe
-            key={`${activeMessage.id}-${allowRemoteImages ? 'img' : 'noimg'}-${resolvedTheme}`}
-            title={activeMessage.subject || '邮件正文'}
+            key={`${activeMessage.id}-split-${targetLang}-${allowRemoteImages ? 'img' : 'noimg'}-${resolvedTheme}`}
+            title={activeMessage.subject || '邮件原文与译文对照'}
             className="reader-iframe"
             sandbox="allow-popups allow-popups-to-escape-sandbox"
             referrerPolicy="no-referrer"
-            srcDoc={sanitized.srcDoc}
+            srcDoc={sideBySideSrcDoc}
           />
-        ) : (
-          <pre className="reader-plaintext">
-            {activeMessage.bodyText || activeMessage.snippet || '(无正文内容)'}
-          </pre>
-        )}
-      </div>
+        </div>
+      ) : currentTranslation ? (
+        <div className="reader-split-plaintext">
+          <div className="split-plain-col">
+            <div className="split-plain-badge">原文</div>
+            <pre className="split-plain-pre">
+              {activeMessage.bodyText || activeMessage.snippet || '(无正文内容)'}
+            </pre>
+          </div>
+          <div className="split-plain-col split-plain-col-tr">
+            <div className="split-plain-badge split-plain-badge-tr">译文</div>
+            {currentTranslation.translatedSubject && (
+              <div className="translation-subject" style={{ padding: '0 0 10px 0' }}>
+                <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>主题：</span>
+                {currentTranslation.translatedSubject}
+              </div>
+            )}
+            <div className="split-plain-pre">{currentTranslation.translatedText}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="reader-body-wrap">
+          {sanitized && !plainTextFallback ? (
+            <iframe
+              key={`${activeMessage.id}-${allowRemoteImages ? 'img' : 'noimg'}-${resolvedTheme}`}
+              title={activeMessage.subject || '邮件正文'}
+              className="reader-iframe"
+              sandbox="allow-popups allow-popups-to-escape-sandbox"
+              referrerPolicy="no-referrer"
+              srcDoc={sanitized.srcDoc}
+            />
+          ) : (
+            <pre className="reader-plaintext">
+              {activeMessage.bodyText || activeMessage.snippet || '(无正文内容)'}
+            </pre>
+          )}
+        </div>
+      )}
     </main>
   );
 }

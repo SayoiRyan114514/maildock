@@ -1,4 +1,7 @@
-use maildock_core::models::{MessageDetailDto, PagedMessages, SearchQuery};
+use maildock_core::models::{
+    AccountRouteSpec, MessageDetailDto, PagedMessages, RouteMode, SearchQuery,
+};
+use maildock_core::translate::{translate_email, TranslateEmailResult};
 use tauri::{AppHandle, State};
 
 use crate::commands::map_core_err;
@@ -47,6 +50,43 @@ pub async fn get_message_detail(
     state
         .sync_engine
         .get_message_detail(&message_id, force_refetch)
+        .await
+        .map_err(map_core_err)
+}
+
+#[tauri::command]
+pub async fn translate_message(
+    state: State<'_, AppState>,
+    message_id: String,
+    target_lang: String,
+) -> Result<TranslateEmailResult, String> {
+    let detail = state
+        .sync_engine
+        .get_message_detail(&message_id, false)
+        .await
+        .map_err(map_core_err)?;
+
+    let primary = state
+        .db
+        .get_default_primary_profile()
+        .map_err(map_core_err)?;
+    let fallback = state
+        .db
+        .get_default_fallback_profile()
+        .map_err(map_core_err)?;
+
+    let route_spec = if primary.is_some() || fallback.is_some() {
+        AccountRouteSpec {
+            account_id: None,
+            route_mode: RouteMode::AutoOverseas,
+            primary_profile: primary,
+            fallback_profile: fallback,
+        }
+    } else {
+        AccountRouteSpec::direct(None)
+    };
+
+    translate_email(&state.router, &route_spec, &detail, &target_lang)
         .await
         .map_err(map_core_err)
 }

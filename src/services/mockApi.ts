@@ -16,6 +16,7 @@ import type {
   ProviderPresetDto,
   SearchQuery,
   SendMailInput,
+  TranslateEmailResult,
   UnreadSummaryDto,
 } from '../types/ipc';
 
@@ -1271,6 +1272,21 @@ export const mockApi = {
     const found = messages.find((m) => m.id === messageId);
     if (!found) throw new Error('邮件不存在或已被删除');
     return { ...found };
+  },
+
+  async translateMessage(messageId: string, targetLang: string): Promise<TranslateEmailResult> {
+    await delay(300);
+    const found = messages.find((m) => m.id === messageId);
+    if (!found) throw new Error('邮件不存在或已被删除');
+    return {
+      messageId,
+      detectedSourceLang: 'en',
+      targetLang,
+      translatedSubject: `[演示译文 → ${targetLang}] ${found.subject}`,
+      translatedText: `（预览模式模拟译文 → ${targetLang}）\n\n${found.bodyText || found.snippet}`,
+      truncated: false,
+      engine: 'Google 翻译（预览）',
+    };
   },
 
   async loadOlderMessages(folderId: string, batchSize?: number | null): Promise<number> {
