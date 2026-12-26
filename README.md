@@ -57,38 +57,6 @@
 
 ---
 
-## 下载与构建（Windows）
-
-### 直接下载可执行程序（推荐）
-每次 `main` 分支更新会自动通过 GitHub Actions 编译最新 Windows x64 单文件版，前往 **[Releases 页面](https://github.com/SayoiRyan114514/maildock/releases/latest)** 下载 `MailDock-windows-x64.exe` 双击即可运行。
-
-### 从源码本地构建
-
-#### 前置依赖
-- Rust stable（`x86_64-pc-windows-msvc`）+ Visual Studio Build Tools（C++ 桌面开发）
-- Node.js 20+
-
-### 构建步骤
-
-```powershell
-# 1. 安装前端依赖
-npm.cmd install
-
-# 2. 运行前端安全净化测试并构建生产资源
-npm.cmd test
-npm.cmd run build
-
-# 3. 运行 Rust 工作区全部单元测试
-cargo test --workspace
-
-# 4. 编译独立 Windows Release 可执行文件（已内嵌前端 dist 资源）
-cargo build --release -p maildock
-```
-
-编译产物位于 `target\release\maildock.exe`，直接双击即可运行。所有本地缓存保存在 `%APPDATA%\MailDock\`，所有敏感凭据保存在 Windows 凭据管理器，与源码目录完全隔离。
-
----
-
 ## 文档与协议
 
 - 架构设计：[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
